@@ -1,6 +1,8 @@
+local if_nil = vim.nonnil or vim.F.if_nil
+
 return require("telescope").register_extension {
   setup = function(topts)
-    local specific_opts = vim.F.if_nil(topts.specific_opts, {})
+    local specific_opts = if_nil(topts.specific_opts, {})
     topts.specific_opts = nil
 
     if #topts == 1 and topts[1] ~= nil then
@@ -16,7 +18,7 @@ return require("telescope").register_extension {
     local entry_display = require "telescope.pickers.entry_display"
     local utils = require "telescope.utils"
 
-    __TelescopeUISelectSpecificOpts = vim.F.if_nil(
+    __TelescopeUISelectSpecificOpts = if_nil(
       __TelescopeUISelectSpecificOpts,
       vim.tbl_extend("keep", specific_opts, {
         ["codeaction"] = {
@@ -82,11 +84,11 @@ return require("telescope").register_extension {
 
     vim.ui.select = function(items, opts, on_choice)
       opts = opts or {}
-      local prompt = vim.F.if_nil(opts.prompt, "Select one of")
+      local prompt = if_nil(opts.prompt, "Select one of")
       if prompt:sub(-1, -1) == ":" then
         prompt = prompt:sub(1, -2)
       end
-      opts.format_item = vim.F.if_nil(opts.format_item, function(e)
+      opts.format_item = if_nil(opts.format_item, function(e)
         return tostring(e)
       end)
 
@@ -96,22 +98,22 @@ return require("telescope").register_extension {
       on_choice = vim.schedule_wrap(on_choice)
 
       -- We want or here because __TelescopeUISelectSpecificOpts[x] can be either nil or even false -> {}
-      local sopts = __TelescopeUISelectSpecificOpts[vim.F.if_nil(opts.kind, "")] or {}
-      local indexed_items, widths = vim.F.if_nil(sopts.make_indexed, function(items_)
+      local sopts = __TelescopeUISelectSpecificOpts[if_nil(opts.kind, "")] or {}
+      local indexed_items, widths = if_nil(sopts.make_indexed, function(items_)
         local indexed_items = {}
         for idx, item in ipairs(items_) do
           table.insert(indexed_items, { idx = idx, text = item })
         end
         return indexed_items
       end)(items)
-      local displayer = vim.F.if_nil(sopts.make_displayer, function() end)(widths)
-      local make_display = vim.F.if_nil(sopts.make_display, function(_)
+      local displayer = if_nil(sopts.make_displayer, function() end)(widths)
+      local make_display = if_nil(sopts.make_display, function(_)
         return function(e)
           local x, _ = opts.format_item(e.value.text)
           return x
         end
       end)(displayer)
-      local make_ordinal = vim.F.if_nil(sopts.make_ordinal, function(e)
+      local make_ordinal = if_nil(sopts.make_ordinal, function(e)
         return opts.format_item(e.text)
       end)
       pickers
