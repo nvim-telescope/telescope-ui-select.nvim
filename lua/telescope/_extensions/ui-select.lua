@@ -90,10 +90,41 @@ return require("telescope").register_extension {
         return tostring(e)
       end)
 
+      local original_win = vim.api.nvim_get_current_win()
+      local original_buf = vim.api.nvim_get_current_buf()
+      local restore_insert = vim.api.nvim_get_mode().mode == "i"
+      local original_cursor = vim.api.nvim_win_get_cursor(original_win)
+      local original_tick = vim.api.nvim_buf_get_changedtick(original_buf)
+      local was_appending = original_cursor[2] == #vim.api.nvim_get_current_line()
+      local callback = on_choice
+
       -- schedule_wrap because closing the windows is deferred
       -- See https://github.com/nvim-telescope/telescope.nvim/pull/2336
       -- And we only want to dispatch the callback when we're back in the original win
-      on_choice = vim.schedule_wrap(on_choice)
+      on_choice = vim.schedule_wrap(function(item, index)
+        local cursor = vim.api.nvim_win_get_cursor(0)
+        callback(item, index)
+        if
+          restore_insert
+          and vim.api.nvim_get_current_win() == original_win
+          and vim.api.nvim_get_current_buf() == original_buf
+          and vim.api.nvim_get_mode().mode == "n"
+        then
+          local command = "startinsert"
+          -- Leaving Insert mode can move the cursor back by one character.
+          if
+            vim.api.nvim_buf_get_changedtick(original_buf) == original_tick
+            and vim.deep_equal(cursor, vim.api.nvim_win_get_cursor(original_win))
+          then
+            if was_appending then
+              command = "startinsert!"
+            else
+              vim.api.nvim_win_set_cursor(original_win, original_cursor)
+            end
+          end
+          vim.cmd(command)
+        end
+      end)
 
       -- We want or here because __TelescopeUISelectSpecificOpts[x] can be either nil or even false -> {}
       local sopts = __TelescopeUISelectSpecificOpts[vim.F.if_nil(opts.kind, "")] or {}
